@@ -35,21 +35,6 @@ services:
     networks:
       - aoc-network
 
-  db-init:
-    image: mcr.microsoft.com/mssql/server:2025-latest
-    depends_on:
-      sqlserver:
-        condition: service_healthy
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}
-    volumes:
-      - ./initdb:/scripts:ro
-    entrypoint: /bin/bash
-    command: /scripts/init.sh
-    networks:
-      - aoc-network
-
 volumes:
   sql_data:
     driver: local
