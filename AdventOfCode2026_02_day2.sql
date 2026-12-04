@@ -47,7 +47,6 @@ BEGIN
         S.StopColor,
         S.StartValue,
         S.StopValue,
-		--SUBSTRING(@Pattern + @Pattern, S.StartValue, LEN(@Pattern + @Pattern)),
 		CASE WHEN S.StartColor = S.StopColor THEN LEN(@Pattern) ELSE CHARINDEX(S.StopColor, SUBSTRING(@Pattern + @Pattern, S.StartValue, LEN(@Pattern + @Pattern))) - 1 END AS Distance
 
 	INTO input.day02_steps
@@ -86,14 +85,10 @@ RETURNS VARCHAR(MAX)
 AS
 BEGIN
 
-	--DECLARE @Program VARCHAR(MAX) = 'vrvbvg';
 	DECLARE @Pattern VARCHAR(6) = 'roygbv',
 		@ret VARCHAR(MAX) = '';
 
 	SELECT
-		--SUBSTRING(@Pattern, GS.value, 1) AS Color,
-		--S.Distance,
-		--LEN(@Program) - LEN(REPLACE(@Program, SUBSTRING(@Pattern, GS.value, 1), '')) AS ColorOccurrences,
 		@ret = @ret + REPLICATE(SUBSTRING(@Pattern, GS.value, 1), LEN(@Program) - LEN(REPLACE(@Program, SUBSTRING(@Pattern, GS.value, 1), '')))
 
 	FROM GENERATE_SERIES(1, LEN(@Pattern)) GS
@@ -109,9 +104,9 @@ SET STATISTICS IO, TIME ON; SET NOCOUNT ON;
 GO
 
 SELECT
-	I.Program,
+	--I.Program,
 	input.ufn_day02_calculate_distance(I.Program, 'r') AS response1,
-	input.ufn_day02_rearrange_program(I.Program) AS ProgramRearranged,
+	--input.ufn_day02_rearrange_program(I.Program) AS ProgramRearranged,
 	input.ufn_day02_calculate_distance(input.ufn_day02_rearrange_program(I.Program), 'r') AS response2
 
 FROM input.day02 I;
