@@ -52,37 +52,24 @@ SELECT @maxLength = MAX(LEN(Line)) FROM input.day04;
 
 TRUNCATE TABLE input.day04_steps;
 
-DECLARE pathCursor CURSOR FAST_FORWARD READ_ONLY FOR SELECT GS.value FROM GENERATE_SERIES(1, @maxLength) GS;
+INSERT INTO input.day04_steps
+(
+	LineIndex,
+	ChunkLength,
+	Position,
+	PositionIndex,
+	Color
+)
+SELECT
+	I.LineIndex,
+	L.value,
+	GS.value AS Position,
+	GS.value % L.value AS PositionIndex,
+	SUBSTRING(I.Line, GS.value, 1) AS Color
 
-OPEN pathCursor
-
-FETCH NEXT FROM pathCursor INTO @chunkLength
-
-WHILE @@FETCH_STATUS = 0
-BEGIN
-	INSERT INTO input.day04_steps
-	(
-		LineIndex,
-		ChunkLength,
-		Position,
-		PositionIndex,
-		Color
-	)
-	SELECT
-		I.LineIndex,
-		@chunkLength,
-		GS.value AS Position,
-		GS.value % @chunkLength AS PositionIndex,
-		SUBSTRING(I.Line, GS.value, 1) AS Color
-
-	FROM input.day04 I
-	CROSS APPLY GENERATE_SERIES(1, CONVERT(INT, LEN(I.Line))) GS;
-
-    FETCH NEXT FROM pathCursor INTO @chunkLength
-END
-
-CLOSE pathCursor
-DEALLOCATE pathCursor;
+FROM input.day04 I
+CROSS APPLY GENERATE_SERIES(1, @maxLength) L
+CROSS APPLY GENERATE_SERIES(1, CONVERT(INT, LEN(I.Line))) GS;
 GO
 
 SET STATISTICS IO, TIME ON; SET NOCOUNT ON;
