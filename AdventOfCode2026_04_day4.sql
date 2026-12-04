@@ -122,8 +122,6 @@ SELECT @fullBarcode = STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') FROM input.day0
 
 SELECT @maxLength = LEN(@fullBarcode);
 
-TRUNCATE TABLE input.day04_steps;
-
 DECLARE pathCursor CURSOR FAST_FORWARD READ_ONLY FOR SELECT GS.value FROM GENERATE_SERIES(1, @maxLength) GS;
 
 OPEN pathCursor
@@ -132,7 +130,6 @@ FETCH NEXT FROM pathCursor INTO @chunkLength
 
 WHILE @@FETCH_STATUS = 0
 BEGIN
-
 	SELECT @minSteps = MAX(T.ColorCount)
 	FROM (
 		SELECT
@@ -164,3 +161,76 @@ END
 CLOSE pathCursor
 DEALLOCATE pathCursor;
 GO
+
+/* Tries to avoid cursor in response2
+
+WITH FullBarcode
+AS (
+	SELECT
+		STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') WITHIN GROUP (ORDER BY LineIndex) AS FullBarcode,
+		CONVERT(INT, LEN(STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') WITHIN GROUP (ORDER BY LineIndex))) AS FullBarcodeLength
+	
+	FROM input.day04
+),
+GenerateSeries
+AS (
+	SELECT
+		FB.FullBarcode,
+		GS.value
+
+	FROM FullBarcode FB
+	CROSS APPLY GENERATE_SERIES(1, FB.FullBarcodeLength) GS
+)
+SELECT TOP (1)
+	GS1.value AS response2
+
+FROM FullBarcode FB
+CROSS APPLY GenerateSeries GS1
+CROSS APPLY (
+	SELECT
+		S.PositionIndex,
+		COUNT(DISTINCT S.Color) AS ColorCount
+
+	FROM (
+		SELECT
+			GS2.value AS Position,
+			GS2.value % GS1.value AS PositionIndex,
+			SUBSTRING(GS2.FullBarcode, GS2.value, 1) AS Color
+
+		FROM GenerateSeries GS2
+	) S
+	WHERE S.Color <> '?'
+	GROUP BY S.PositionIndex
+) T
+GROUP BY GS1.value
+HAVING MAX(T.ColorCount) = 1
+ORDER BY GS1.value;
+GO
+
+WITH Barcode AS (
+    SELECT STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') AS Value
+    FROM input.day04
+),
+Chars AS (
+    SELECT
+        GS.value AS Position,
+        SUBSTRING(B.Value, GS.value, 1) AS Color
+
+    FROM Barcode B
+    CROSS APPLY GENERATE_SERIES(1, CONVERT(INT, LEN(B.Value))) GS
+)
+SELECT TOP (1)
+    Period.value AS response2
+
+FROM Barcode B
+CROSS APPLY GENERATE_SERIES(1, CONVERT(INT, LEN(B.Value))) Period
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Chars C
+    WHERE C.Color <> '?'
+    GROUP BY C.Position % Period.value
+    HAVING COUNT(DISTINCT C.Color) > 1
+)
+ORDER BY Period.value;
+GO
+*/
