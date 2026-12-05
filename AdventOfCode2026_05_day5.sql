@@ -91,42 +91,23 @@ DROP TABLE IF EXISTS input.day05_outcomes;
 GO
 
 CREATE TABLE input.day05_outcomes (
-	Number INT NOT NULL CONSTRAINT PK_day05_outcomes PRIMARY KEY CLUSTERED
+	Number INT NOT NULL CONSTRAINT PK_day05_outcomes PRIMARY KEY CLUSTERED,
+	IsProcessed BIT NOT NULL CONSTRAINT DFT_day05_IsProcessed DEFAULT (0)
 );
 GO
 
 INSERT INTO input.day05_outcomes (Number) VALUES (0);
 GO
 
-WITH Moves
-AS (
-	SELECT
-		SS.value AS Move
-	FROM input.day05 I
-	CROSS APPLY STRING_SPLIT(I.Line, ' ') SS
-),
-Outcomes
-AS (
-	SELECT input.ufn_RunCommand(O.Number, M.Move) AS Outcome
-	FROM input.day05_outcomes O
-	CROSS JOIN Moves M
+CREATE OR ALTER PROCEDURE input.day05_move (
+	@Inserts INT OUTPUT
 )
-INSERT INTO input.day05_outcomes (Number)
-SELECT DISTINCT
-	O.Outcome
-FROM Outcomes O
-LEFT JOIN input.day05_outcomes OO ON OO.Number = O.Outcome
-WHERE O.Outcome IS NOT NULL
-	AND OO.Number IS NULL;
-GO 3
-
-SELECT SUM(Number) AS response1 FROM input.day05_outcomes;
-GO
-
-DECLARE @Inserts INT = 1;
-
-WHILE @Inserts > 0
+AS
 BEGIN
+
+	SET NOCOUNT ON;
+
+	DROP TABLE IF EXISTS #outcomes;
 
 	WITH Moves
 	AS (
@@ -140,16 +121,44 @@ BEGIN
 		SELECT input.ufn_RunCommand(O.Number, M.Move) AS Outcome
 		FROM input.day05_outcomes O
 		CROSS JOIN Moves M
+		WHERE O.IsProcessed = CAST(0 AS BIT)
 	)
-	INSERT INTO input.day05_outcomes (Number)
 	SELECT DISTINCT
 		O.Outcome
+
+	INTO #outcomes
+
 	FROM Outcomes O
-	LEFT JOIN input.day05_outcomes OO ON OO.Number = O.Outcome
 	WHERE O.Outcome IS NOT NULL
-		AND OO.Number IS NULL;
+		AND NOT EXISTS (SELECT * FROM input.day05_outcomes OO WHERE OO.Number = O.Outcome);
 
 	SET @Inserts = @@ROWCOUNT;
+
+	UPDATE input.day05_outcomes SET IsProcessed = CAST(1 AS BIT) WHERE IsProcessed = CAST(0 AS BIT);
+
+	INSERT INTO input.day05_outcomes (Number)
+	SELECT Outcome FROM #outcomes;
+
+END;
+GO
+
+SET STATISTICS IO, TIME ON; SET NOCOUNT ON;
+GO
+
+DECLARE @Inserts INT = 1;
+
+EXEC input.day05_move @Inserts = @Inserts OUTPUT;
+GO 3
+
+SELECT SUM(Number) AS response1 FROM input.day05_outcomes;
+GO
+
+DECLARE @Inserts INT = 1;
+
+WHILE @Inserts > 0
+BEGIN
+
+	EXEC input.day05_move @Inserts = @Inserts OUTPUT;
 
 END;
 GO
