@@ -20,8 +20,6 @@ BEGIN
 	BULK INSERT input.day05 FROM '/var/aoc/sample_D05P1.txt';
 	--*/ BULK INSERT input.day05 FROM '/var/aoc/input_D05P1.txt';
 	
-	--ALTER TABLE input.day05 ADD LineIndex INT NOT NULL IDENTITY(1, 1) CONSTRAINT PK_input_day05 PRIMARY KEY CLUSTERED;
-
 END;
 GO
 
@@ -91,8 +89,8 @@ DROP TABLE IF EXISTS input.day05_outcomes;
 GO
 
 CREATE TABLE input.day05_outcomes (
-	Number INT NOT NULL CONSTRAINT PK_day05_outcomes PRIMARY KEY CLUSTERED,
-	IsProcessed BIT NOT NULL CONSTRAINT DFT_day05_IsProcessed DEFAULT (0)
+	Number INT NOT NULL CONSTRAINT PK_input_day05_outcomes PRIMARY KEY CLUSTERED,
+	IsProcessed BIT NOT NULL CONSTRAINT DFT_input_day05_IsProcessed DEFAULT (0)
 );
 GO
 

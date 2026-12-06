@@ -38,7 +38,7 @@ BEGIN
 		PositionIndex INT NOT NULL,
 		Color CHAR(1) NOT NULL,
 
-		CONSTRAINT PK_day04_steps PRIMARY KEY CLUSTERED (LineIndex, ChunkLength, Position)
+		CONSTRAINT PK_input_day04_steps PRIMARY KEY CLUSTERED (LineIndex, ChunkLength, Position)
 	);
 
 END;
@@ -141,7 +141,6 @@ GO
 
 /* response2 with cursor (quicker)
 
-/* declare variables */
 DECLARE @maxLength INT,
 	@chunkLength INT,
 	@fullBarcode VARCHAR(MAX),

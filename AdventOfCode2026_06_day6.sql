@@ -17,7 +17,7 @@ BEGIN
 	);
 
 	CREATE TABLE input.day06_specialtiles (
-		Tile INT NOT NULL CONSTRAINT PK_day06_specialtiles PRIMARY KEY CLUSTERED,
+		Tile INT NOT NULL CONSTRAINT PK_input_day06_specialtiles PRIMARY KEY CLUSTERED,
 		CoordX VARCHAR(10) NULL,
 		CoordY VARCHAR(10) NULL
 	);
@@ -26,8 +26,6 @@ BEGIN
 	BULK INSERT input.day06 FROM '/var/aoc/sample_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/sample_D06P2.txt';
 	--*/ BULK INSERT input.day06 FROM '/var/aoc/input_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/input_D06P2.txt';
 	
-	--ALTER TABLE input.day06 ADD LineIndex INT NOT NULL IDENTITY(1, 1) CONSTRAINT PK_input_day06 PRIMARY KEY CLUSTERED;
-
 END;
 GO
 
@@ -67,7 +65,7 @@ BEGIN
 	ALTER TABLE input.day06_wirings ALTER COLUMN StartTile INT NOT NULL;
 	ALTER TABLE input.day06_wirings ALTER COLUMN EndTile INT NOT NULL;
 
-	ALTER TABLE input.day06_wirings ADD CONSTRAINT PK_day06_wirings PRIMARY KEY CLUSTERED (StartTile, EndTile);
+	ALTER TABLE input.day06_wirings ADD CONSTRAINT PK_input_day06_wirings PRIMARY KEY CLUSTERED (StartTile, EndTile);
 
 END;
 GO
@@ -132,10 +130,13 @@ BEGIN
 	FROM input.day06_wirings W
 	WHERE W.StartTile IN (1, 2, 3);
 
+	ALTER TABLE input.day06_distances ADD CONSTRAINT PK_input_day06_distances PRIMARY KEY CLUSTERED (StartTile, EndTile);
+
 END;
 GO
 
-DECLARE @Inserts INT = 1;
+DECLARE @Inserts INT = 1,
+	@Distance INT = 0;
 
 WHILE @Inserts > 0
 BEGIN
@@ -148,10 +149,11 @@ BEGIN
 
 	FROM input.day06_distances D
 	INNER JOIN input.day06_wirings W ON D.EndTile = W.StartTile
-	LEFT JOIN input.day06_distances DD ON DD.StartTile = D.StartTile AND DD.EndTile = W.EndTile
-	WHERE DD.Distance IS NULL;
+	WHERE D.Distance = @Distance
+		AND NOT EXISTS (SELECT DD.StartTile FROM input.day06_distances DD WHERE DD.StartTile = D.StartTile AND DD.EndTile = W.EndTile);
 	
 	SET @Inserts = @@ROWCOUNT;
+	SET @Distance = @Distance + 1;
 
 END;
 GO
