@@ -112,7 +112,7 @@ GO
 
 DECLARE @fullBarcode VARCHAR(MAX);
 
-SELECT @fullBarcode = STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') FROM input.day04;
+SELECT @fullBarcode = STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') WITHIN GROUP (ORDER BY LineIndex) FROM input.day04;
 
 SELECT TOP (1)
 	GS1.value AS response2
@@ -147,7 +147,7 @@ DECLARE @maxLength INT,
 	@fullBarcode VARCHAR(MAX),
 	@minSteps INT;
 
-SELECT @fullBarcode = STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') FROM input.day04;
+SELECT @fullBarcode = STRING_AGG(CAST(Line AS VARCHAR(MAX)), '') WITHIN GROUP (ORDER BY LineIndex) FROM input.day04;
 
 SELECT @maxLength = LEN(@fullBarcode);
 

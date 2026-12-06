@@ -1,7 +1,7 @@
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2025-latest
-    container_name: sql2025
+    container_name: aoc2026
     ports:
       - "127.0.0.1:1433:1433"
     environment:
@@ -32,6 +32,21 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+    networks:
+      - aoc-network
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    volumes:
+      - ./initdb:/scripts:ro
+    entrypoint: /bin/bash
+    command: /scripts/init.sh
     networks:
       - aoc-network
 

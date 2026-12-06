@@ -98,8 +98,8 @@ GO
 */
 
 SELECT
-	0.5 * SUM(CASE WHEN UL.RowNum = UR.RowNum THEN 1 ELSE NULL END) AS response1,
-	0.25 * COUNT(1) AS response2
+	CONVERT(INT, 0.5 * SUM(CASE WHEN UL.RowNum = UR.RowNum THEN 1 ELSE NULL END)) AS response1,
+	CONVERT(INT, 0.25 * COUNT(1)) AS response2
 
 FROM input.day03_map UL -- UL: Upper-left corner
 CROSS JOIN input.day03_map UR -- UR: Upper-right corner
