@@ -25,7 +25,8 @@ BEGIN
 	/*
 	BULK INSERT input.day06 FROM '/var/aoc/sample_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/sample_D06P2.txt';
 	--*/ BULK INSERT input.day06 FROM '/var/aoc/input_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/input_D06P2.txt';
-	
+	--BULK INSERT input.day06 FROM '/var/aoc/input_D06P1_luca.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/input_D06P2.txt';
+
 END;
 GO
 
@@ -164,7 +165,6 @@ GO
 --SELECT * FROM input.day06_distances WHERE EndTile IN (SELECT CASE WHEN EXISTS (SELECT * FROM input.day06_wirings WHERE StartTile = 2026) THEN 2026 ELSE 7 END);
 GO
 
--- Input
 WITH SpecialTiles
 AS (
 	SELECT
@@ -199,13 +199,172 @@ AS (
 	CROSS JOIN Directions DY
 	CROSS APPLY GENERATE_SERIES(0, ST.Distance) GS
 	WHERE ISNUMERIC(ST.CoordX) = 1
+), CandidatesCount
+AS (
+	SELECT
+		C.X,
+		C.Y,
+		CONCAT(C.X, ',', C.Y) AS Coords,
+		COUNT(1) AS Occurrences
+	FROM Candidates C
+	GROUP BY C.X,
+		C.Y
 )
-/* -- Comment this line to show all candidate points
+--/* -- Comment this line to show all points
 SELECT
-    C.X,
-    C.Y,
-	geometry::Point(C.X, C.Y, 0).STBuffer(0.1)
+	ST.CoordX AS X,
+	ST.CoordY AS Y,
+	geometry::Point(ST.CoordX, ST.CoordY, 0).STBuffer(0.1)
 
-FROM Candidates C;
---*/ SELECT CONCAT(C.X, ',', C.Y) AS response2 FROM Candidates C GROUP BY C.X, C.Y HAVING COUNT(1) = 3;
+FROM SpecialTiles ST
+WHERE ISNUMERIC(ST.CoordX) = 1
+
+UNION ALL
+
+SELECT
+    CC.X,
+    CC.Y,
+	geometry::Point(CC.X, CC.Y, 0).STBuffer(0.3 * CC.Occurrences)
+
+FROM CandidatesCount CC;
 GO
+--*/ SELECT CC.Coords AS response2 FROM CandidatesCount CC WHERE CC.Occurrences = 3;
+GO
+
+/* Fancier visualization
+
+CREATE OR ALTER FUNCTION input.ufn_day06_MakeStar
+(
+    @X           float,
+    @Y           float,
+    @OuterRadius float,
+    @InnerRadius float = NULL
+)
+RETURNS geometry
+AS
+BEGIN
+    -- Inner radius defaults to a visually pleasing ratio
+    SET @InnerRadius = ISNULL(@InnerRadius, @OuterRadius * 0.4);
+
+    DECLARE @Wkt nvarchar(max);
+
+    ;WITH Vertices AS
+    (
+        SELECT
+            N = 0,
+            Angle = -PI() / 2.0,
+            Radius = @OuterRadius
+
+        UNION ALL
+
+        SELECT
+            N + 1,
+            -PI() / 2.0 + (N + 1) * PI() / 5.0,
+            CASE WHEN (N + 1) % 2 = 0
+                 THEN @OuterRadius
+                 ELSE @InnerRadius
+            END
+        FROM Vertices
+        WHERE N < 9
+    )
+    SELECT @Wkt =
+        N'POLYGON((' +
+        STRING_AGG(
+            CONCAT(
+                CAST(@X + Radius * COS(Angle) AS varchar(50)),
+                ' ',
+                CAST(@Y + Radius * SIN(Angle) AS varchar(50))
+            ),
+            ','
+        ) WITHIN GROUP (ORDER BY N)
+        + ','
+        + CONCAT(
+            CAST(@X + @OuterRadius * COS(-PI()/2.0) AS varchar(50)),
+            ' ',
+            CAST(@Y + @OuterRadius * SIN(-PI()/2.0) AS varchar(50))
+        )
+        + '))'
+    FROM Vertices
+    OPTION (MAXRECURSION 10);
+
+    RETURN geometry::STGeomFromText(@Wkt, 0);
+END;
+GO
+
+WITH SpecialTiles
+AS (
+	SELECT
+		ST.Tile AS StartTile,
+        TRY_CONVERT(INT, ST.CoordX) AS CoordX,
+        TRY_CONVERT(INT, ST.CoordY) AS CoordY,
+		D.Distance
+
+	FROM input.day06_specialtiles ST
+	INNER JOIN input.day06_distances D ON D.StartTile = ST.Tile
+	WHERE ST.CoordX <> '?'
+		AND D.EndTile IN (SELECT Tile FROM input.day06_specialtiles WHERE CoordX = '?')
+),
+Directions
+AS (
+	SELECT
+		1 AS Multiplier
+	
+	UNION SELECT -1
+),
+Candidates
+AS (
+	SELECT DISTINCT
+		ST.StartTile,
+		--ST.Distance,
+		--ST.CoordX,
+        ST.CoordX + DX.Multiplier * GS.value AS X,
+        ST.CoordY + DY.Multiplier * ABS(ST.Distance - GS.value) AS Y
+
+	FROM SpecialTiles ST
+	CROSS JOIN Directions DX
+	CROSS JOIN Directions DY
+	CROSS APPLY GENERATE_SERIES(0, ST.Distance) GS
+	WHERE ISNUMERIC(ST.CoordX) = 1
+), CandidatesCount
+AS (
+	SELECT
+		C.X,
+		C.Y,
+		CONCAT(C.X, ',', C.Y) AS Coords,
+		COUNT(1) AS Occurrences
+	FROM Candidates C
+	GROUP BY C.X,
+		C.Y
+)
+SELECT
+	ST.CoordX AS X,
+	ST.CoordY AS Y,
+	geometry::Point(ST.CoordX, ST.CoordY, 0).STBuffer(0.1)
+
+FROM SpecialTiles ST
+WHERE ISNUMERIC(ST.CoordX) = 1
+
+UNION ALL
+
+SELECT
+	ST.CoordX AS X,
+	ST.CoordY AS Y,
+	input.ufn_day06_MakeStar(ST.CoordX, ST.CoordY, 2, NULL)
+
+FROM SpecialTiles ST
+WHERE ISNUMERIC(ST.CoordX) = 1
+
+UNION ALL
+
+SELECT
+    CC.X,
+    CC.Y,
+	CASE
+	  WHEN CC.Occurrences = 3 THEN input.ufn_day06_MakeStar(CC.X, CC.Y, 1, NULL)
+	  ELSE geometry::Point(CC.X, CC.Y, 0).STBuffer(0.3 * CC.Occurrences)
+	END
+
+FROM CandidatesCount CC;
+GO
+
+*/
