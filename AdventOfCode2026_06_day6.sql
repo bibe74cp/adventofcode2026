@@ -6,7 +6,7 @@ GO
 
 /* --- Day 6: Obscured Airfield --- (https://adventofcode.com/2026/day/6): BEGIN */
 
-DROP TABLE IF EXISTS input.day06;
+DROP TABLE IF EXISTS input.day06; DROP TABLE IF EXISTS input.day06_specialtiles;
 GO
 
 IF OBJECT_ID('input.day06', 'U') IS NULL
@@ -16,9 +16,15 @@ BEGIN
 		Line VARCHAR(100) NOT NULL
 	);
 
+	CREATE TABLE input.day06_specialtiles (
+		Tile INT NOT NULL CONSTRAINT PK_day06_specialtiles PRIMARY KEY CLUSTERED,
+		CoordX VARCHAR(10) NULL,
+		CoordY VARCHAR(10) NULL
+	);
+
 	/*
-	BULK INSERT input.day06 FROM '/var/aoc/sample_D06P1.txt';
-	--*/ BULK INSERT input.day06 FROM '/var/aoc/input_D06P1.txt';
+	BULK INSERT input.day06 FROM '/var/aoc/sample_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/sample_D06P2.txt';
+	--*/ BULK INSERT input.day06 FROM '/var/aoc/input_D06P1.txt'; BULK INSERT input.day06_specialtiles FROM '/var/aoc/input_D06P2.txt';
 	
 	--ALTER TABLE input.day06 ADD LineIndex INT NOT NULL IDENTITY(1, 1) CONSTRAINT PK_input_day06 PRIMARY KEY CLUSTERED;
 
@@ -37,7 +43,7 @@ BEGIN
 			--I.Line,
 			CONVERT(INT, SUBSTRING(I.Line, 1, CHARINDEX('-', I.Line) - 1)) AS StartTile,
 			--SUBSTRING(I.Line, CHARINDEX('-', I.Line) + 1, LEN(I.Line)) AS WiredTiles,
-			CONVERT(INT, REPLACE(REPLACE(SS.value, CHAR(13), ''), CHAR(10), '')) AS EndTile
+			CONVERT(INT, SS.value) AS EndTile
 
 		FROM input.day06 I
 		CROSS APPLY STRING_SPLIT(SUBSTRING(I.Line, CHARINDEX('-', I.Line) + 1, LEN(I.Line)), ',') SS
@@ -157,107 +163,47 @@ GO
 GO
 
 -- Input
-WITH SampleTiles
+WITH SpecialTiles
 AS (
 	SELECT
-		1 AS StartTile,
-		11 AS CoordX,
-		20 AS CoordY
+		ST.Tile AS StartTile,
+        TRY_CONVERT(INT, ST.CoordX) AS CoordX,
+        TRY_CONVERT(INT, ST.CoordY) AS CoordY,
+		D.Distance
 
-	UNION ALL SELECT 2, 10, 22
-	UNION ALL SELECT 3, 12, 20
-	UNION ALL SELECT 7, NULL, NULL
+	FROM input.day06_specialtiles ST
+	INNER JOIN input.day06_distances D ON D.StartTile = ST.Tile
+	WHERE ST.CoordX <> '?'
+		AND D.EndTile IN (SELECT Tile FROM input.day06_specialtiles WHERE CoordX = '?')
 ),
-InputTiles
+Directions
 AS (
 	SELECT
-		1 AS StartTile,
-		47 AS CoordX,
-		30 AS CoordY
-
-	UNION ALL SELECT 2, 29, 59
-	UNION ALL SELECT 3, 56, 35
-	UNION ALL SELECT 2026, NULL, NULL
-),
-Tiles
-AS (
-	SELECT
-		StartTile,
-        CoordX,
-        CoordY
-
-	FROM SampleTiles
-	WHERE NOT EXISTS (SELECT StartTile FROM input.day06_distances WHERE EndTile = 2026)
-
-	UNION ALL SELECT * FROM InputTiles WHERE EXISTS (SELECT StartTile FROM input.day06_distances WHERE EndTile = 2026)
-),
-Distances
-AS (
-	SELECT
-		D.StartTile,
-        D.EndTile,
-        D.Distance AS Distance,
-        T.CoordX,
-        T.CoordY
+		1 AS Multiplier
 	
-	FROM input.day06_distances D
-	INNER JOIN Tiles T ON T.StartTile = D.StartTile
-	WHERE EXISTS (SELECT T.StartTile FROM Tiles T WHERE T.StartTile = D.EndTile AND T.CoordX IS NULL)
+	UNION SELECT -1
 ),
-Coordinates
+Candidates
 AS (
-	SELECT
-		x.value AS X,
-		y.value AS Y
+	SELECT DISTINCT
+		ST.StartTile,
+		--ST.Distance,
+		--ST.CoordX,
+        ST.CoordX + DX.Multiplier * GS.value AS X,
+        ST.CoordY + DY.Multiplier * ABS(ST.Distance - GS.value) AS Y
 
-	FROM GENERATE_SERIES(1, 100) x
-	CROSS APPLY GENERATE_SERIES(1, 100) y
+	FROM SpecialTiles ST
+	CROSS JOIN Directions DX
+	CROSS JOIN Directions DY
+	CROSS APPLY GENERATE_SERIES(0, ST.Distance) GS
+	WHERE ISNUMERIC(ST.CoordX) = 1
 )
-/* -- Comment this line to see the spatial results
+/* -- Comment this line to show all candidate points
 SELECT
-	CONCAT('Point ', T.StartTile) AS Tile,
-    T.CoordX,
-    T.CoordY,
-    geometry::Point(T.CoordX, T.CoordY, 0).STBuffer(0.2) AS Shape
-
-FROM Tiles T
-WHERE T.CoordX IS NOT NULL
-
-UNION ALL
-
-SELECT
-	'Candidate for point 1',
-	C.X,
-	C.Y,
+    C.X,
+    C.Y,
 	geometry::Point(C.X, C.Y, 0).STBuffer(0.1)
 
-FROM Coordinates C
-INNER JOIN Distances D1 ON ABS(C.X - D1.CoordX) + ABS(C.Y - D1.CoordY) = D1.Distance
-	AND D1.StartTile = 1
-
-UNION ALL
-
-SELECT
-	'Candidate for point 2',
-	C.X,
-	C.Y,
-	geometry::Point(C.X, C.Y, 0).STBuffer(0.1)
-
-FROM Coordinates C
-INNER JOIN Distances D2 ON ABS(C.X - D2.CoordX) + ABS(C.Y - D2.CoordY) = D2.Distance
-	AND D2.StartTile = 2
-
-UNION ALL
-
-SELECT
-	'Candidate for point 3',
-	C.X,
-	C.Y,
-	geometry::Point(C.X, C.Y, 0).STBuffer(0.1)
-
-FROM Coordinates C
-INNER JOIN Distances D3 ON ABS(C.X - D3.CoordX) + ABS(C.Y - D3.CoordY) = D3.Distance
-	AND D3.StartTile = 3;
-GO
---*/ SELECT CONCAT(C.X, ',', C.Y) AS response2 FROM Coordinates C INNER JOIN Distances D1 ON ABS(C.X - D1.CoordX) + ABS(C.Y - D1.CoordY) = D1.Distance AND D1.StartTile = 1 INNER JOIN Distances D2 ON ABS(C.X - D2.CoordX) + ABS(C.Y - D2.CoordY) = D2.Distance AND D2.StartTile = 2 INNER JOIN Distances D3 ON ABS(C.X - D3.CoordX) + ABS(C.Y - D3.CoordY) = D3.Distance AND D3.StartTile = 3;
+FROM Candidates C;
+--*/ SELECT CONCAT(C.X, ',', C.Y) AS response2 FROM Candidates C GROUP BY C.X, C.Y HAVING COUNT(1) = 3;
 GO
