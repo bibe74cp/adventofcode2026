@@ -199,18 +199,20 @@ AS (
 	CROSS JOIN Directions DY
 	CROSS APPLY GENERATE_SERIES(0, ST.Distance) GS
 	WHERE ISNUMERIC(ST.CoordX) = 1
-), CandidatesCount
+),
+CandidatesCount
 AS (
 	SELECT
 		C.X,
 		C.Y,
 		CONCAT(C.X, ',', C.Y) AS Coords,
 		COUNT(1) AS Occurrences
+
 	FROM Candidates C
 	GROUP BY C.X,
 		C.Y
 )
---/* -- Comment this line to show all points
+/* -- Comment this line to show all points
 SELECT
 	ST.CoordX AS X,
 	ST.CoordY AS Y,
@@ -230,6 +232,13 @@ FROM CandidatesCount CC;
 GO
 --*/ SELECT CC.Coords AS response2 FROM CandidatesCount CC WHERE CC.Occurrences = 3;
 GO
+
+/*
+44	35	-> NO
+45	36	-> YES
+46	37	-> NO
+47	38	-> NO
+*/
 
 /* Fancier visualization
 
