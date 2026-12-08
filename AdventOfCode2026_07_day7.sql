@@ -345,7 +345,22 @@ FROM input.day07_constraints C
 WHERE C.Item = 'SHOVEL';
 GO
 
-/*
+/* Points' visualization. Look ma, no X!
+
+SELECT
+    C.Item,
+    C.CoordX,
+    C.CoordY,
+    geometry::Point(C.CoordX, C.CoordY, 0).STBuffer(20)
+
+FROM input.day07_constraints C
+WHERE C.CoordX IS NOT NULL
+ORDER BY C.Item;
+GO
+
+*/
+ 
+/* Garbage queries
 
 
 SELECT DISTINCT
@@ -448,17 +463,6 @@ UNION ALL SELECT * FROM input.day07_constraints WHERE 'BCDBRH' IN (Item, ItemFro
 UNION ALL SELECT * FROM input.day07_constraints WHERE 'MJSM' IN (Item, ItemFrom, ItemTo)
 UNION ALL SELECT * FROM input.day07_constraints WHERE 'WKKRPM' IN (Item, ItemFrom, ItemTo)
 UNION ALL SELECT * FROM input.day07_constraints WHERE 'WKKRPM' IN (Item, ItemFrom, ItemTo)
-
-SELECT
-    C.Item,
-    C.CoordX,
-    C.CoordY,
-    geometry::Point(C.CoordX, C.CoordY, 0).STBuffer(20)
-
-FROM input.day07_constraints C
-WHERE C.CoordX IS NOT NULL
-ORDER BY C.Item;
-GO
 
 SELECT
     MIN(C.CoordX),
