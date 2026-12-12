@@ -93,6 +93,12 @@
           <AssociatedConnUserName>sa</AssociatedConnUserName>
           <FullPath>AdventOfCode2026_11_day11.sql</FullPath>
         </FileNode>
+        <FileNode Name="AdventOfCode2026_12_day12.sql">
+          <AssociatedConnectionMoniker>8c91a03d-f9b4-46c0-a305-b5dcc79ff907:127.0.0.1:False:sa</AssociatedConnectionMoniker>
+          <AssociatedConnSrvName>127.0.0.1</AssociatedConnSrvName>
+          <AssociatedConnUserName>sa</AssociatedConnUserName>
+          <FullPath>AdventOfCode2026_12_day12.sql</FullPath>
+        </FileNode>
       </Items>
     </LogicalFolder>
     <LogicalFolder Name="Miscellaneous" Type="3" Sorted="true">
