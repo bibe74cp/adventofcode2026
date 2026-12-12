@@ -362,7 +362,84 @@ ORDER BY C.Item;
 GO
 
 */
- 
+
+DROP TABLE IF EXISTS input.day07_X_constraints;
+GO
+
+SELECT
+    C.Item,
+    C.CoordX,
+    C.CoordY,
+    C.Stmt,
+    C.SignX,
+    C.DeltaX,
+    C.SignY,
+    C.DeltaY,
+    C.ItemFrom,
+    C.ItemTo,
+    0 AS Depth
+
+INTO input.day07_X_constraints
+
+FROM input.day07_constraints C
+WHERE 'X' IN (C.Item, C.ItemFrom, C.ItemTo);
+GO
+
+DECLARE @Inserts INT = 1,
+    @Depth INT = 0;
+
+WHILE @Inserts > 0
+BEGIN
+
+    INSERT INTO input.day07_X_constraints
+    (
+        Item,
+        CoordX,
+        CoordY,
+        Stmt,
+        SignX,
+        DeltaX,
+        SignY,
+        DeltaY,
+        ItemFrom,
+        ItemTo,
+        Depth
+    )
+    SELECT DISTINCT
+        C.Item,
+        C.CoordX,
+        C.CoordY,
+        C.Stmt,
+        C.SignX,
+        C.DeltaX,
+        C.SignY,
+        C.DeltaY,
+        C.ItemFrom,
+        C.ItemTo,
+        XC.Depth + 1
+    
+    FROM input.day07_X_constraints XC
+    INNER JOIN input.day07_constraints C ON C.Item IN (XC.ItemFrom, XC.ItemTo)
+        OR C.ItemTo IN (XC.Item, XC.ItemFrom, XC.ItemTo)
+        OR C.ItemFrom IN (XC.Item, XC.ItemFrom, XC.ItemTo)
+    LEFT JOIN input.day07_X_constraints XCC ON XCC.Item = C.Item
+    WHERE XC.Depth = @Depth
+        AND XCC.Item IS NULL;
+
+    SET @Inserts = @@ROWCOUNT;
+    SET @Depth += 1;
+
+END;
+GO
+
+SELECT
+    *
+
+FROM input.day07_X_constraints XC;
+GO
+
+
+
 /* Garbage queries
 
 

@@ -49,5 +49,3 @@ SELECT 'response2', PRODUCT(S.ID)
 FROM Summary S
 WHERE S.rnDesc <= 3;
 GO
-
-/* Day 1: END */
